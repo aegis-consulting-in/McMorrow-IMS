@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader, Section } from "@/components/shared/page-header";
 import { PasswordForm } from "@/components/auth/password-form";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { changePasswordAction } from "@/lib/actions/auth";
+import { changePasswordAction, resetPasswordAction } from "@/lib/actions/auth";
 import { requireUser } from "@/lib/auth/guards";
 
 export const metadata: Metadata = { title: "Change Password" };
@@ -18,11 +18,17 @@ export default async function ChangePasswordPage({ searchParams }: PageProps<"/p
       {forced ? (
         <Alert>
           <AlertTitle>Please set a new password</AlertTitle>
-          <AlertDescription>Your password was set by an administrator. Choose your own password before continuing.</AlertDescription>
+          <AlertDescription>Choose a password for your account before continuing.</AlertDescription>
         </Alert>
       ) : null}
       <Section className="max-w-lg">
-        <PasswordForm title="Update your password" mode="change" action={changePasswordAction} redirectTo={forced ? "/" : undefined} />
+        <PasswordForm
+          title={forced ? "Set your password" : "Update your password"}
+          description={forced ? "You do not need a current password — this is your first sign-in." : undefined}
+          mode={forced ? "reset" : "change"}
+          action={forced ? resetPasswordAction : changePasswordAction}
+          redirectTo={forced ? "/" : undefined}
+        />
       </Section>
     </div>
   );
