@@ -36,6 +36,8 @@ function toRow(input: EmployeeInput) {
 export async function createEmployeeAction(input: unknown): Promise<ActionResult<{ id: string }>> {
   return runAction(employeeSchema, input, async (data) => {
     const user = await requirePermission(PERMISSIONS.employee.create);
+    if (data.userId) await requireAnyPermission(PERMISSIONS.admin.users, PERMISSIONS.employee.edit);
+    const admin = createAdminClient();
     const supabase = await createClient();
     const { data: row, error } = await supabase
       .from("employees")
@@ -43,8 +45,12 @@ export async function createEmployeeAction(input: unknown): Promise<ActionResult
       .select("id")
       .single();
     if (error) throw error;
+    if (data.userId) {
+      await applyEmployeeUserLink(admin, data.userId, row.id);
+    }
     await logAction(supabase, "employee.created", { type: "employee", id: row.id }, { code: data.employeeCode });
     revalidatePath("/employees");
+    revalidatePath("/admin/users");
     return { id: row.id };
   });
 }
@@ -53,12 +59,22 @@ export async function updateEmployeeAction(input: unknown): Promise<ActionResult
   return runAction(updateEmployeeSchema, input, async ({ id, ...data }) => {
     await requirePermission(PERMISSIONS.employee.edit);
     if (data.managerId === id) throw new Error("An employee cannot be their own manager.");
+    const admin = createAdminClient();
     const supabase = await createClient();
     const { error } = await supabase.from("employees").update(toRow(data)).eq("id", id);
     if (error) throw error;
+    if (data.userId !== undefined) {
+      await requireAnyPermission(PERMISSIONS.admin.users, PERMISSIONS.employee.edit);
+      if (data.userId) await applyEmployeeUserLink(admin, data.userId, id);
+      else {
+        const { error: unlinkError } = await admin.from("employees").update({ user_id: null }).eq("id", id);
+        if (unlinkError) throw unlinkError;
+      }
+    }
     await logAction(supabase, "employee.updated", { type: "employee", id });
     revalidatePath("/employees");
     revalidatePath(`/employees/${id}`);
+    revalidatePath("/admin/users");
     return { id };
   });
 }

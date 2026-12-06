@@ -24,11 +24,15 @@ export function EmployeeForm({
   departments,
   jobTitles,
   managers,
+  loginProfiles,
+  canLinkLogin = false,
 }: {
   employee?: EmployeeRow;
   departments: Option[];
   jobTitles: Option[];
   managers: { id: string; first_name: string; last_name: string; employee_code: string }[];
+  loginProfiles?: { id: string; email: string; full_name: string | null }[];
+  canLinkLogin?: boolean;
 }) {
   const router = useRouter();
   const isEdit = Boolean(employee);
@@ -47,6 +51,7 @@ export function EmployeeForm({
       isManager: employee?.is_manager ?? false,
       joiningDate: employee?.joining_date ?? "",
       notes: employee?.notes ?? "",
+      userId: employee?.user_id ?? "",
     },
   });
 
@@ -123,6 +128,24 @@ export function EmployeeForm({
             Is a people manager
           </label>
         </div>
+        {canLinkLogin && loginProfiles ? (
+          <FormField
+            label="Link login account"
+            htmlFor="userId"
+            error={err("userId")}
+            hint="Optional. Connect an existing IMS user to this employee."
+            className="md:col-span-2"
+          >
+            <NativeSelect id="userId" {...form.register("userId")}>
+              <option value="">— No login linked —</option>
+              {loginProfiles.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.full_name ?? p.email} ({p.email})
+                </option>
+              ))}
+            </NativeSelect>
+          </FormField>
+        ) : null}
       </FormGrid>
       <FormField label="Notes" htmlFor="notes" error={err("notes")}>
         <Textarea id="notes" rows={3} {...form.register("notes")} />

@@ -13,6 +13,8 @@ export const employeeSchema = z.object({
   isManager: checkbox.default(false),
   joiningDate: optionalDate,
   notes: optionalText(2000),
+  /** Optional login to link after save (admin.users or employee.edit). */
+  userId: z.union([uuid, z.literal("")]).optional(),
 });
 export type EmployeeInput = z.infer<typeof employeeSchema>;
 
