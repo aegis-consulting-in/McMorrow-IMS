@@ -51,6 +51,33 @@ export function equipmentReminderEmail(items: ReminderLine[]): { subject: string
   };
 }
 
+const assignmentKindLabel: Record<string, string> = {
+  training: "Training",
+  project: "Project",
+  project_task: "Project task",
+  maintenance: "Maintenance",
+};
+
+export function assignmentNotificationEmail(input: {
+  recipientName: string;
+  title: string;
+  detail: string;
+  href: string;
+  kind: keyof typeof assignmentKindLabel;
+}): { subject: string; html: string } {
+  const label = assignmentKindLabel[input.kind] ?? "Assignment";
+  return {
+    subject: `${label} assigned: ${input.title}`,
+    html: layout(
+      `You've been assigned — ${label}`,
+      `<p>Hi ${input.recipientName},</p>
+<p>${input.detail}</p>
+<p><strong>${input.title}</strong></p>
+<p><a href="${input.href}">Open in McMorrow IMS</a></p>`,
+    ),
+  };
+}
+
 export function supplierReminderEmail(items: ReminderLine[]): { subject: string; html: string } {
   return {
     subject: items.length === 1 ? `Supplier review reminder: ${items[0].label}` : `Supplier review reminders (${items.length})`,

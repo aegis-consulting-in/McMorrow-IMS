@@ -13,6 +13,9 @@ import {
   updateTrainingSchema,
   type TrainingInput,
 } from "@/lib/validation/training";
+import { notifyEmployeeAssignmentLater } from "@/lib/email/assignment-notify";
+import { publicEnv } from "@/lib/env";
+import { formatDate } from "@/lib/format";
 import { runAction, type ActionResult } from "./result";
 
 function toRow(input: TrainingInput) {
@@ -121,6 +124,22 @@ export async function assignTrainingAction(input: unknown): Promise<ActionResult
       })),
     );
     if (error) throw error;
+
+    const { data: trainingRow } = await supabase.from("trainings").select("name, code").eq("id", data.trainingId).maybeSingle();
+    const trainingLabel = trainingRow?.code
+      ? `${trainingRow.code} · ${trainingRow.name}`
+      : trainingRow?.name ?? "Training";
+    const due = data.dueDate ? ` Due ${formatDate(data.dueDate)}.` : "";
+
+    for (const employeeId of targets) {
+      notifyEmployeeAssignmentLater({
+        employeeId,
+        kind: "training",
+        title: trainingLabel,
+        detail: `You have been assigned training.${due}`,
+        href: `${publicEnv.siteUrl}/training`,
+      });
+    }
 
     await logAction(
       supabase,

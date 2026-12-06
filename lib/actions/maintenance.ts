@@ -14,6 +14,9 @@ import {
   type AssetInput,
   type MaintenanceRecordInput,
 } from "@/lib/validation/maintenance";
+import { notifyEmployeeAssignmentLater } from "@/lib/email/assignment-notify";
+import { publicEnv } from "@/lib/env";
+import { formatDate } from "@/lib/format";
 import { runAction, type ActionResult } from "./result";
 
 function assetToRow(input: AssetInput) {
@@ -98,6 +101,16 @@ export async function createMaintenanceRecordAction(input: unknown): Promise<Act
       .select("id")
       .single();
     if (error) throw error;
+    if (data.assignedTo) {
+      const due = data.dueDate ? ` Due ${formatDate(data.dueDate)}.` : "";
+      notifyEmployeeAssignmentLater({
+        employeeId: data.assignedTo,
+        kind: "maintenance",
+        title: data.title,
+        detail: `A maintenance job has been assigned to you.${due}`,
+        href: `${publicEnv.siteUrl}/maintenance/${row.id}`,
+      });
+    }
     await logAction(supabase, "maintenance.record_created", { type: "maintenance_record", id: row.id }, { title: data.title });
     revalidatePath("/maintenance");
     return { id: row.id };
@@ -109,12 +122,23 @@ export async function updateMaintenanceRecordAction(input: unknown): Promise<Act
   return runAction(updateMaintenanceRecordSchema, input, async ({ id, ...data }) => {
     const user = await requireActionUser();
     const supabase = await createClient();
+    const { data: before } = await supabase.from("maintenance_records").select("assigned_to").eq("id", id).maybeSingle();
     if (!user.can(PERMISSIONS.maintenance.edit)) {
-      const { data: rec } = await supabase.from("maintenance_records").select("assigned_to").eq("id", id).maybeSingle();
-      if (!rec || !user.employee || rec.assigned_to !== user.employee.id) throw new ForbiddenError();
+      if (!before || !user.employee || before.assigned_to !== user.employee.id) throw new ForbiddenError();
     }
     const { error } = await supabase.from("maintenance_records").update(recordToRow(data)).eq("id", id);
     if (error) throw error;
+    const assigneeChanged = data.assignedTo && data.assignedTo !== before?.assigned_to;
+    if (assigneeChanged && data.assignedTo) {
+      const due = data.dueDate ? ` Due ${formatDate(data.dueDate)}.` : "";
+      notifyEmployeeAssignmentLater({
+        employeeId: data.assignedTo,
+        kind: "maintenance",
+        title: data.title,
+        detail: `A maintenance job has been assigned to you.${due}`,
+        href: `${publicEnv.siteUrl}/maintenance/${id}`,
+      });
+    }
     await logAction(supabase, "maintenance.record_updated", { type: "maintenance_record", id }, { status: data.status });
     revalidatePath("/maintenance");
     revalidatePath(`/maintenance/${id}`);

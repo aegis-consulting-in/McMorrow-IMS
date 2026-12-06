@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { LinkEmployeeForm } from "@/components/admin/link-employee-form";
 import { AdminResetPasswordForm, UserRolesForm, UserStatusButton } from "@/components/admin/user-actions";
 import { DetailList } from "@/components/shared/data-table";
 import { PageHeader, Section } from "@/components/shared/page-header";
@@ -9,6 +10,7 @@ import { BooleanBadge } from "@/components/shared/status-badge";
 import { requirePagePermission } from "@/lib/auth/guards";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { getUserWithRoles } from "@/lib/data/admin";
+import { getEmployeeOptions } from "@/lib/data/master";
 import { one } from "@/lib/data/helpers";
 import { getRoles } from "@/lib/data/master";
 import { formatDateTime } from "@/lib/format";
@@ -18,7 +20,7 @@ export const metadata: Metadata = { title: "User" };
 export default async function AdminUserDetailPage({ params }: PageProps<"/admin/users/[id]">) {
   const actor = await requirePagePermission(PERMISSIONS.admin.users);
   const { id } = await params;
-  const [profile, roles] = await Promise.all([getUserWithRoles(id), getRoles()]);
+  const [profile, roles, employees] = await Promise.all([getUserWithRoles(id), getRoles(), getEmployeeOptions(false)]);
   if (!profile) notFound();
   const employee = one(profile.employee);
 
@@ -54,9 +56,16 @@ export default async function AdminUserDetailPage({ params }: PageProps<"/admin/
             ]}
           />
         </Section>
-        <Section title="Reset password">
-          <AdminResetPasswordForm userId={profile.id} />
-        </Section>
+        <div className="flex flex-col gap-5">
+          {actor.can(PERMISSIONS.admin.users) ? (
+            <Section title="Link employee" description="Connect this login to an HR employee record for training and assignments.">
+              <LinkEmployeeForm userId={profile.id} currentEmployeeId={employee?.id ?? null} employees={employees} />
+            </Section>
+          ) : null}
+          <Section title="Reset password">
+            <AdminResetPasswordForm userId={profile.id} />
+          </Section>
+        </div>
       </div>
 
       <Section title="Roles" description="Permissions are granted through roles, not assigned to the user directly.">

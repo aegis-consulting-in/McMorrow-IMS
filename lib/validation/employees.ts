@@ -20,6 +20,11 @@ export const updateEmployeeSchema = employeeSchema.extend({ id: uuid });
 
 export const setEmployeeActiveSchema = z.object({ id: uuid, isActive: z.boolean() });
 
+export const linkEmployeeUserSchema = z.object({
+  employeeId: uuid,
+  userId: z.union([uuid, z.literal("")]),
+});
+
 /** Admin: create an auth login for an existing employee. */
 export const createLoginForEmployeeSchema = z.object({
   employeeId: uuid,

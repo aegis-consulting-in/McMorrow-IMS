@@ -17,6 +17,9 @@ import {
   type MilestoneInput,
   type ProjectInput,
 } from "@/lib/validation/projects";
+import { notifyEmployeeAssignmentLater } from "@/lib/email/assignment-notify";
+import { publicEnv } from "@/lib/env";
+import { formatDate } from "@/lib/format";
 import { runAction, type ActionResult } from "./result";
 
 function namedMilestones(milestones: MilestoneInput[]) {
@@ -205,6 +208,15 @@ export async function addProjectMemberAction(input: unknown): Promise<ActionResu
       added_by: user.id,
     });
     if (error) throw error;
+    const { data: project } = await supabase.from("projects").select("name, code").eq("id", projectId).maybeSingle();
+    const projectLabel = project?.code ? `${project.code} · ${project.name}` : project?.name ?? "Project";
+    notifyEmployeeAssignmentLater({
+      employeeId,
+      kind: "project",
+      title: projectLabel,
+      detail: "You have been added to a project team." + (roleInProject ? ` Role: ${roleInProject}.` : ""),
+      href: `${publicEnv.siteUrl}/projects/${projectId}`,
+    });
     await logAction(supabase, "project.member_added", { type: "project", id: projectId }, { employee_id: employeeId });
     revalidatePath(`/projects/${projectId}`);
     return undefined;
@@ -262,6 +274,18 @@ export async function createProjectTaskAction(input: unknown): Promise<ActionRes
       .select("id")
       .single();
     if (error) throw error;
+    if (data.assigneeId) {
+      const { data: project } = await supabase.from("projects").select("name, code").eq("id", data.projectId).maybeSingle();
+      const projectLabel = project?.code ? `${project.code} · ${project.name}` : project?.name ?? "Project";
+      const due = data.dueDate ? ` Due ${formatDate(data.dueDate)}.` : "";
+      notifyEmployeeAssignmentLater({
+        employeeId: data.assigneeId,
+        kind: "project_task",
+        title: data.title,
+        detail: `You have been assigned a task on ${projectLabel}.${due}`,
+        href: `${publicEnv.siteUrl}/projects/${data.projectId}`,
+      });
+    }
     await logAction(supabase, "project.task_created", { type: "project", id: data.projectId }, {
       task_id: row.id,
       milestone_id: data.milestoneId,
@@ -284,6 +308,7 @@ export async function updateProjectTaskAction(input: unknown): Promise<ActionRes
     const supabase = await createClient();
     const task = await loadTask(supabase, id);
     await assertCanEditProject(task.project_id);
+    const assigneeChanged = data.assigneeId && data.assigneeId !== task.assignee_id;
     const { error } = await supabase
       .from("project_tasks")
       .update({
@@ -295,6 +320,18 @@ export async function updateProjectTaskAction(input: unknown): Promise<ActionRes
       })
       .eq("id", id);
     if (error) throw error;
+    if (assigneeChanged && data.assigneeId) {
+      const { data: project } = await supabase.from("projects").select("name, code").eq("id", task.project_id).maybeSingle();
+      const projectLabel = project?.code ? `${project.code} · ${project.name}` : project?.name ?? "Project";
+      const due = data.dueDate ? ` Due ${formatDate(data.dueDate)}.` : "";
+      notifyEmployeeAssignmentLater({
+        employeeId: data.assigneeId,
+        kind: "project_task",
+        title: data.title,
+        detail: `You have been assigned a task on ${projectLabel}.${due}`,
+        href: `${publicEnv.siteUrl}/projects/${task.project_id}`,
+      });
+    }
     await logAction(supabase, "project.task_updated", { type: "project", id: task.project_id }, { task_id: id });
     revalidatePath(`/projects/${task.project_id}`);
     return undefined;

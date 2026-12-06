@@ -3,11 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DocumentsPanel } from "@/components/documents/documents-panel";
 import { EmployeeActions } from "@/components/employees/employee-actions";
+import { LinkUserForm } from "@/components/employees/link-user-form";
 import { DataTable, DetailList, type Column } from "@/components/shared/data-table";
 import { PageHeader, Section } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { requireUser } from "@/lib/auth/guards";
 import { PERMISSIONS } from "@/lib/auth/permissions";
+import { listProfilesForEmployeeLink } from "@/lib/data/admin";
 import { getDirectReports, getEmployee, getEmployeeRoles, getEmployeeTrainingHistory } from "@/lib/data/employees";
 import { formatDate, isOverdue } from "@/lib/format";
 
@@ -21,10 +23,12 @@ export default async function EmployeeDetailPage({ params }: PageProps<"/employe
   const employee = await getEmployee(id);
   if (!employee) notFound();
 
-  const [history, reports, roles] = await Promise.all([
+  const canLinkLogin = user.can(PERMISSIONS.admin.users) || user.can(PERMISSIONS.employee.edit);
+  const [history, reports, roles, loginOptions] = await Promise.all([
     getEmployeeTrainingHistory(id),
     getDirectReports(id),
     employee.user_id ? getEmployeeRoles(employee.user_id) : Promise.resolve([]),
+    canLinkLogin ? listProfilesForEmployeeLink(employee.user_id) : Promise.resolve([]),
   ]);
 
   type Assignment = (typeof history)[number];
@@ -109,6 +113,12 @@ export default async function EmployeeDetailPage({ params }: PageProps<"/employe
             ]}
           />
         </Section>
+
+        {canLinkLogin ? (
+          <Section title="Link login" description="Connect an IMS user account to this employee.">
+            <LinkUserForm employeeId={employee.id} currentUserId={employee.user_id} profiles={loginOptions} />
+          </Section>
+        ) : null}
 
         <Section title="Direct reports" description={`${reports.length} people`}>
           {reports.length ? (

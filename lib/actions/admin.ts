@@ -10,6 +10,7 @@ import { idSchema } from "@/lib/validation/common";
 import {
   adminResetPasswordSchema,
   createUserSchema,
+  linkUserEmployeeSchema,
   departmentSchema,
   jobTitleSchema,
   projectRoleSchema,
@@ -27,6 +28,7 @@ import {
 } from "@/lib/validation/admin";
 import { trainingConfigItemSchema } from "@/lib/validation/training";
 import { publicEnv } from "@/lib/env";
+import { applyEmployeeUserLink } from "@/lib/link-employee-user";
 import { runAction, type ActionResult } from "./result";
 
 // ---------------------------------------------------------------------- users
@@ -73,8 +75,7 @@ export async function createUserAction(input: unknown): Promise<ActionResult<{ i
     if (rolesError) throw rolesError;
 
     if (data.employeeId) {
-      const { error: linkError } = await supabase.from("employees").update({ user_id: userId }).eq("id", data.employeeId);
-      if (linkError) throw linkError;
+      await applyEmployeeUserLink(admin, userId, data.employeeId);
     }
 
     await logAction(supabase, "admin.user_created", { type: "user", id: userId }, {
@@ -85,6 +86,24 @@ export async function createUserAction(input: unknown): Promise<ActionResult<{ i
     revalidatePath("/admin/users");
     revalidatePath("/employees");
     return { id: userId };
+  });
+}
+
+export async function linkUserEmployeeAction(input: unknown): Promise<ActionResult> {
+  return runAction(linkUserEmployeeSchema, input, async ({ userId, employeeId }) => {
+    await requirePermission(PERMISSIONS.admin.users);
+    const admin = createAdminClient();
+    const empId = employeeId || null;
+    await applyEmployeeUserLink(admin, userId, empId);
+    const supabase = await createClient();
+    await logAction(supabase, "admin.user_employee_linked", { type: "user", id: userId }, {
+      employee_id: empId,
+    });
+    revalidatePath("/admin/users");
+    revalidatePath(`/admin/users/${userId}`);
+    revalidatePath("/employees");
+    if (empId) revalidatePath(`/employees/${empId}`);
+    return undefined;
   });
 }
 

@@ -32,6 +32,34 @@ export async function listUsers(filters: PaginationInput & { status?: "active" |
   };
 }
 
+/** Active logins not linked to any employee (for link pickers). */
+export async function listUnlinkedProfiles() {
+  const admin = (await import("@/lib/supabase/admin")).createAdminClient();
+  const [{ data: profiles, error: pErr }, { data: linked, error: lErr }] = await Promise.all([
+    admin.from("profiles").select("id, email, full_name").eq("is_active", true).order("full_name"),
+    admin.from("employees").select("user_id").not("user_id", "is", null),
+  ]);
+  if (pErr) throw pErr;
+  if (lErr) throw lErr;
+  const taken = new Set((linked ?? []).map((r) => r.user_id));
+  return (profiles ?? []).filter((p) => !taken.has(p.id));
+}
+
+/** Unlinked logins plus the one already linked to this employee (if any). */
+export async function listProfilesForEmployeeLink(currentUserId: string | null) {
+  const unlinked = await listUnlinkedProfiles();
+  if (!currentUserId) return unlinked;
+  const admin = (await import("@/lib/supabase/admin")).createAdminClient();
+  const { data, error } = await admin
+    .from("profiles")
+    .select("id, email, full_name")
+    .eq("id", currentUserId)
+    .maybeSingle();
+  if (error) throw error;
+  if (data && !unlinked.some((p) => p.id === data.id)) return [data, ...unlinked];
+  return unlinked;
+}
+
 export async function getUserWithRoles(userId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase

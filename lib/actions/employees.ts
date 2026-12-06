@@ -3,10 +3,18 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { logAction } from "@/lib/audit-log";
-import { requirePermission } from "@/lib/auth/guards";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAnyPermission, requirePermission } from "@/lib/auth/guards";
+import { applyEmployeeUserLink } from "@/lib/link-employee-user";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { idSchema } from "@/lib/validation/common";
-import { employeeSchema, setEmployeeActiveSchema, updateEmployeeSchema, type EmployeeInput } from "@/lib/validation/employees";
+import {
+  employeeSchema,
+  linkEmployeeUserSchema,
+  setEmployeeActiveSchema,
+  updateEmployeeSchema,
+  type EmployeeInput,
+} from "@/lib/validation/employees";
 import { runAction, type ActionResult } from "./result";
 
 function toRow(input: EmployeeInput) {
@@ -52,6 +60,27 @@ export async function updateEmployeeAction(input: unknown): Promise<ActionResult
     revalidatePath("/employees");
     revalidatePath(`/employees/${id}`);
     return { id };
+  });
+}
+
+export async function linkEmployeeUserAction(input: unknown): Promise<ActionResult> {
+  return runAction(linkEmployeeUserSchema, input, async ({ employeeId, userId }) => {
+    await requireAnyPermission(PERMISSIONS.admin.users, PERMISSIONS.employee.edit);
+    const admin = createAdminClient();
+    const profileId = userId || null;
+    if (!profileId) {
+      const { error } = await admin.from("employees").update({ user_id: null }).eq("id", employeeId);
+      if (error) throw error;
+    } else {
+      await applyEmployeeUserLink(admin, profileId, employeeId);
+    }
+    const supabase = await createClient();
+    await logAction(supabase, "employee.user_linked", { type: "employee", id: employeeId }, { user_id: profileId });
+    revalidatePath("/employees");
+    revalidatePath(`/employees/${employeeId}`);
+    revalidatePath("/admin/users");
+    if (profileId) revalidatePath(`/admin/users/${profileId}`);
+    return undefined;
   });
 }
 

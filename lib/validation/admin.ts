@@ -33,6 +33,11 @@ export const createUserSchema = z
   });
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
+export const linkUserEmployeeSchema = z.object({
+  userId: uuid,
+  employeeId: z.union([uuid, z.literal("")]),
+});
+
 export const setUserRolesSchema = z.object({
   userId: uuid,
   roleIds: z.array(uuid),
