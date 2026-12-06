@@ -326,6 +326,14 @@ export type SystemSettingRow = {
   updated_at: string;
 };
 
+export type ReminderDispatchRow = {
+  kind: "training" | "equipment" | "supplier";
+  entity_id: string;
+  due_date: string;
+  lead_days: number;
+  sent_at: string;
+};
+
 export type AuditLogRow = {
   id: number;
   actor_id: string | null;
@@ -614,6 +622,7 @@ export type Database = {
         SystemSettingRow,
         Optional<SystemSettingRow, "value" | "description" | "is_public" | "updated_by" | "updated_at">
       >;
+      reminder_dispatches: Table<ReminderDispatchRow, Optional<ReminderDispatchRow, "sent_at">>;
       audit_logs: Table<
         AuditLogRow,
         Optional<AuditLogRow, "id" | "actor_id" | "actor_email" | "entity_type" | "entity_id" | "metadata" | "created_at">

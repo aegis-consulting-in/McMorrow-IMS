@@ -28,10 +28,19 @@ export function CreateUserForm({
   const [roleIds, setRoleIds] = useState<string[]>([]);
   const form = useForm<Values>({
     resolver: zodResolver(createUserSchema),
-    defaultValues: { email: "", fullName: "", password: "", roleIds: [], employeeId: "", mustChangePassword: true },
+    defaultValues: {
+      email: "",
+      fullName: "",
+      password: "",
+      sendInvitationEmail: true,
+      roleIds: [],
+      employeeId: "",
+      mustChangePassword: true,
+    },
   });
+  const sendInvite = form.watch("sendInvitationEmail") as boolean;
   const { run, isPending, error, fieldErrors } = useAction(createUserAction, {
-    successMessage: "User created.",
+    successMessage: sendInvite ? "User created. Invitation email sent." : "User created.",
     onSuccess: (d) => router.push(`/admin/users/${d.id}`),
   });
   const err = (k: keyof Values) => form.formState.errors[k]?.message ?? fieldErrors[k];
@@ -52,9 +61,11 @@ export function CreateUserForm({
         <FormField label="Email" htmlFor="email" required error={err("email")}>
           <Input id="email" type="email" autoComplete="off" {...form.register("email")} />
         </FormField>
-        <FormField label="Temporary password" htmlFor="password" required error={err("password")} hint="At least 8 characters, with a letter and a number.">
-          <Input id="password" type="password" autoComplete="new-password" {...form.register("password")} />
-        </FormField>
+        {!sendInvite ? (
+          <FormField label="Temporary password" htmlFor="password" required error={err("password")} hint="At least 8 characters, with a letter and a number.">
+            <Input id="password" type="password" autoComplete="new-password" {...form.register("password")} />
+          </FormField>
+        ) : null}
         <FormField label="Link employee record" htmlFor="employeeId" error={err("employeeId")}>
           <NativeSelect id="employeeId" {...form.register("employeeId")}>
             <option value="">— None —</option>
@@ -83,11 +94,20 @@ export function CreateUserForm({
       </FormField>
       <label className="flex items-center gap-2 text-sm">
         <Checkbox
-          checked={form.watch("mustChangePassword") as boolean}
-          onCheckedChange={(c) => form.setValue("mustChangePassword", Boolean(c))}
+          checked={sendInvite}
+          onCheckedChange={(c) => form.setValue("sendInvitationEmail", Boolean(c), { shouldValidate: true })}
         />
-        Require password change on first login
+        Send invitation email (Supabase — user sets password from the link)
       </label>
+      {!sendInvite ? (
+        <label className="flex items-center gap-2 text-sm">
+          <Checkbox
+            checked={form.watch("mustChangePassword") as boolean}
+            onCheckedChange={(c) => form.setValue("mustChangePassword", Boolean(c))}
+          />
+          Require password change on first login
+        </label>
+      ) : null}
       <div>
         <Button type="submit" disabled={isPending}>
           {isPending ? <Loader2Icon className="animate-spin" /> : null} Create user

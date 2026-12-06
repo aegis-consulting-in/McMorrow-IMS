@@ -26,6 +26,7 @@ import {
   updateSiteSchema,
 } from "@/lib/validation/admin";
 import { trainingConfigItemSchema } from "@/lib/validation/training";
+import { publicEnv } from "@/lib/env";
 import { runAction, type ActionResult } from "./result";
 
 // ---------------------------------------------------------------------- users
@@ -40,17 +41,30 @@ export async function createUserAction(input: unknown): Promise<ActionResult<{ i
     const actor = await requirePermission(PERMISSIONS.admin.users);
     const admin = createAdminClient();
 
-    const { data: created, error } = await admin.auth.admin.createUser({
-      email: data.email,
-      password: data.password,
-      email_confirm: true,
-      user_metadata: { full_name: data.fullName },
-    });
-    if (error || !created.user) throw new Error(error?.message ?? "Failed to create user.");
-    const userId = created.user.id;
+    const inviteRedirect = `${publicEnv.siteUrl}/auth/callback?next=${encodeURIComponent("/profile/change-password?forced=1")}`;
+
+    let userId: string;
+    if (data.sendInvitationEmail) {
+      const { data: invited, error } = await admin.auth.admin.inviteUserByEmail(data.email, {
+        redirectTo: inviteRedirect,
+        data: { full_name: data.fullName },
+      });
+      if (error || !invited.user) throw new Error(error?.message ?? "Failed to send invitation email.");
+      userId = invited.user.id;
+    } else {
+      const { data: created, error } = await admin.auth.admin.createUser({
+        email: data.email,
+        password: data.password!,
+        email_confirm: true,
+        user_metadata: { full_name: data.fullName },
+      });
+      if (error || !created.user) throw new Error(error?.message ?? "Failed to create user.");
+      userId = created.user.id;
+    }
 
     // The on_auth_user_created trigger created the profile row; set the flag.
-    await admin.from("profiles").update({ must_change_password: data.mustChangePassword, full_name: data.fullName }).eq("id", userId);
+    const mustChange = data.sendInvitationEmail ? true : data.mustChangePassword;
+    await admin.from("profiles").update({ must_change_password: mustChange, full_name: data.fullName }).eq("id", userId);
 
     const supabase = await createClient();
     const { error: rolesError } = await supabase

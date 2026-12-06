@@ -12,14 +12,25 @@ export const setRolePermissionsSchema = z.object({
   permissionIds: z.array(uuid),
 });
 
-export const createUserSchema = z.object({
-  email,
-  fullName: requiredText("Full name", 120),
-  password: passwordSchema,
-  roleIds: z.array(uuid).min(1, "Select at least one role."),
-  employeeId: z.union([uuid, z.literal("")]).optional(),
-  mustChangePassword: z.boolean().default(true),
-});
+export const createUserSchema = z
+  .object({
+    email,
+    fullName: requiredText("Full name", 120),
+    password: z.string().max(72).optional(),
+    sendInvitationEmail: z.boolean().default(true),
+    roleIds: z.array(uuid).min(1, "Select at least one role."),
+    employeeId: z.union([uuid, z.literal("")]).optional(),
+    mustChangePassword: z.boolean().default(true),
+  })
+  .superRefine((data, ctx) => {
+    if (data.sendInvitationEmail) return;
+    const parsed = passwordSchema.safeParse(data.password ?? "");
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        ctx.addIssue({ ...issue, path: ["password"] });
+      }
+    }
+  });
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
 export const setUserRolesSchema = z.object({

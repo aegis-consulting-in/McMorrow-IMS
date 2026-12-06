@@ -28,3 +28,23 @@ export function getServiceRoleKey(): string {
   }
   return key;
 }
+
+/** Server-only. Used by Resend for custom application emails (reminders). */
+export function getResendApiKey(): string | null {
+  if (typeof window !== "undefined") {
+    throw new Error("Resend API key must never be accessed in the browser.");
+  }
+  return process.env.RESEND_API_KEY?.trim() || null;
+}
+
+/** Default From when settings or RESEND_FROM are unset. */
+export function getResendDefaultFrom(): string | null {
+  if (typeof window !== "undefined") return null;
+  return process.env.RESEND_FROM?.trim() || null;
+}
+
+/** Protects /api/cron/reminders. */
+export function getCronSecret(): string | null {
+  if (typeof window !== "undefined") return null;
+  return process.env.CRON_SECRET?.trim() || null;
+}
