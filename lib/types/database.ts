@@ -35,6 +35,7 @@ export type TaskStatus = "open" | "in_progress" | "completed" | "cancelled";
 export type FindingSeverity = "observation" | "minor" | "major" | "critical";
 export type FindingStatus = "open" | "in_progress" | "closed";
 export type CorrectiveActionStatus = "open" | "in_progress" | "completed" | "verified" | "cancelled";
+export type SiteDiaryStatus = "draft" | "submitted";
 export type DocumentModule = "training" | "project" | "supplier" | "preventive-maintenance" | "audit" | "employee";
 
 // ---------------------------------------------------------------------------
@@ -324,6 +325,23 @@ export type SystemSettingRow = {
   is_public: boolean;
   updated_by: string | null;
   updated_at: string;
+};
+
+export type SiteDiaryEntryRow = Timestamps & {
+  id: string;
+  employee_id: string;
+  work_date: string;
+  site_id: string | null;
+  project_id: string | null;
+  milestone_id: string | null;
+  work_type: string;
+  time_in: string;
+  time_out: string;
+  break_minutes: number;
+  work_description: string;
+  status: SiteDiaryStatus;
+  created_by: string | null;
+  deleted_at: string | null;
 };
 
 export type ReminderDispatchRow = {
@@ -623,6 +641,20 @@ export type Database = {
         Optional<SystemSettingRow, "value" | "description" | "is_public" | "updated_by" | "updated_at">
       >;
       reminder_dispatches: Table<ReminderDispatchRow, Optional<ReminderDispatchRow, "sent_at">>;
+      site_diary_entries: Table<
+        SiteDiaryEntryRow,
+        Optional<
+          SiteDiaryEntryRow,
+          Generated | "site_id" | "project_id" | "milestone_id" | "work_description" | "status" | "created_by" | "deleted_at"
+        >,
+        [
+          { foreignKeyName: "site_diary_entries_employee_id_fkey"; columns: ["employee_id"]; isOneToOne: false; referencedRelation: "employees"; referencedColumns: ["id"] },
+          { foreignKeyName: "site_diary_entries_site_id_fkey"; columns: ["site_id"]; isOneToOne: false; referencedRelation: "sites"; referencedColumns: ["id"] },
+          { foreignKeyName: "site_diary_entries_project_id_fkey"; columns: ["project_id"]; isOneToOne: false; referencedRelation: "projects"; referencedColumns: ["id"] },
+          { foreignKeyName: "site_diary_entries_milestone_id_fkey"; columns: ["milestone_id"]; isOneToOne: false; referencedRelation: "project_milestones"; referencedColumns: ["id"] },
+          { foreignKeyName: "site_diary_entries_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ]
+      >;
       audit_logs: Table<
         AuditLogRow,
         Optional<AuditLogRow, "id" | "actor_id" | "actor_email" | "entity_type" | "entity_id" | "metadata" | "created_at">
@@ -659,6 +691,7 @@ export type Database = {
       finding_status: FindingStatus;
       corrective_action_status: CorrectiveActionStatus;
       document_module: DocumentModule;
+      site_diary_status: SiteDiaryStatus;
     };
     CompositeTypes: Record<string, never>;
   };

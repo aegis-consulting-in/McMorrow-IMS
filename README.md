@@ -57,6 +57,7 @@ Priya (`employee@…`) reports to James (`manager@…`) so team training views h
 | `/training/employees`, `/employees` | Employee directory |
 | `/training/catalogue`, `/training/new`, `/training/[id]` | Catalogue and courses |
 | `/training/assign`, `/training/my`, `/training/team` | Assignments |
+| `/site-diary`, `/site-diary/new`, `/site-diary/[id]/edit` | Daily site diary (time + description of works; CSV export) |
 | `/projects`, `/suppliers`, `/maintenance`, `/audits` | Remaining modules |
 | `/documents` | Document library (module → record → files) |
 | `/admin` | Users, roles & permissions, departments, job titles, training config, documents, audit logs, settings (reminders, site list, project roles) |

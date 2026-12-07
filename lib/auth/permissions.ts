@@ -47,6 +47,13 @@ export const PERMISSIONS = {
     download: "documents.download",
     delete: "documents.delete",
   },
+  siteDiary: {
+    view: "site_diary.view",
+    create: "site_diary.create",
+    edit: "site_diary.edit",
+    delete: "site_diary.delete",
+    export: "site_diary.export",
+  },
   admin: {
     users: "admin.users",
     roles: "admin.roles",
@@ -69,6 +76,12 @@ export const MODULE_ACCESS: Record<string, PermissionKey[]> = {
   training: [PERMISSIONS.training.view, PERMISSIONS.training.team, PERMISSIONS.training.assign],
   employees: [PERMISSIONS.employee.view],
   projects: [PERMISSIONS.project.view],
+  siteDiary: [
+    PERMISSIONS.siteDiary.view,
+    PERMISSIONS.siteDiary.create,
+    PERMISSIONS.siteDiary.edit,
+    PERMISSIONS.siteDiary.export,
+  ],
   suppliers: [PERMISSIONS.supplier.view],
   maintenance: [PERMISSIONS.maintenance.view],
   audits: [PERMISSIONS.audit.view],

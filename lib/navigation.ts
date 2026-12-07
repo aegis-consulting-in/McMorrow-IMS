@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   BriefcaseIcon,
   ClipboardCheckIcon,
+  ClipboardListIcon,
   FileTextIcon,
   FolderIcon,
   GraduationCapIcon,
@@ -57,6 +58,14 @@ export const MODULES: ModuleDef[] = [
     href: "/projects",
     icon: BriefcaseIcon,
     permissions: [], // members / PMs can see their own projects
+  },
+  {
+    key: "site-diary",
+    label: "Daily site diary",
+    description: "Site time entries by employee, project and phase",
+    href: "/site-diary",
+    icon: ClipboardListIcon,
+    permissions: MODULE_ACCESS.siteDiary,
   },
   {
     key: "audits",
