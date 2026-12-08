@@ -28,12 +28,18 @@ function lineToRow(
     workDescription?: string | null;
     status: "draft" | "submitted";
   },
-  employeeId: string,
+  worker: {
+    workerKind: "employee" | "contractor";
+    employeeId?: string | null;
+    supplierId?: string | null;
+  },
   workDate: string,
   createdBy: string,
 ) {
   return {
-    employee_id: employeeId,
+    worker_kind: worker.workerKind,
+    employee_id: worker.workerKind === "employee" ? worker.employeeId! : null,
+    supplier_id: worker.workerKind === "contractor" ? worker.supplierId! : null,
     work_date: workDate,
     site_id: line.siteId || null,
     project_id: line.projectId || null,
@@ -52,11 +58,18 @@ export async function createSiteDiaryBatchAction(input: unknown): Promise<Action
   return runAction(createSiteDiaryBatchSchema, input, async (data) => {
     const user = await requirePermission(PERMISSIONS.siteDiary.create);
     const supabase = await createClient();
-    const rows = data.lines.map((line) => lineToRow(line, data.employeeId, data.workDate, user.id));
+    const worker = {
+      workerKind: data.workerKind,
+      employeeId: data.employeeId,
+      supplierId: data.supplierId,
+    };
+    const rows = data.lines.map((line) => lineToRow(line, worker, data.workDate, user.id));
     const { error } = await supabase.from("site_diary_entries").insert(rows);
     if (error) throw error;
     await logAction(supabase, "site_diary.batch_created", { type: "site_diary", id: null }, {
-      employee_id: data.employeeId,
+      worker_kind: data.workerKind,
+      employee_id: data.employeeId ?? null,
+      supplier_id: data.supplierId ?? null,
       work_date: data.workDate,
       count: rows.length,
     });
@@ -72,7 +85,9 @@ export async function updateSiteDiaryEntryAction(input: unknown): Promise<Action
     const { error } = await supabase
       .from("site_diary_entries")
       .update({
-        employee_id: data.employeeId,
+        worker_kind: data.workerKind,
+        employee_id: data.workerKind === "employee" ? data.employeeId! : null,
+        supplier_id: data.workerKind === "contractor" ? data.supplierId! : null,
         work_date: data.workDate,
         site_id: data.siteId || null,
         project_id: data.projectId || null,

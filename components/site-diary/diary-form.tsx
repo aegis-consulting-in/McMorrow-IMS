@@ -40,12 +40,16 @@ const defaultLine = {
   status: "draft" as const,
 };
 
+type SupplierOpt = { id: string; code: string; name: string };
+
 export function SiteDiaryBatchForm({
   employees,
+  suppliers,
   projects,
   sites,
 }: {
   employees: { id: string; employee_code: string; first_name: string; last_name: string }[];
+  suppliers: SupplierOpt[];
   projects: ProjectOpt[];
   sites: { id: string; name: string }[];
 }) {
@@ -53,7 +57,9 @@ export function SiteDiaryBatchForm({
   const form = useForm<BatchValues>({
     resolver: zodResolver(batchValues),
     defaultValues: {
+      workerKind: "employee",
       employeeId: employees[0]?.id ?? "",
+      supplierId: suppliers[0]?.id ?? "",
       workDate: todayISO(),
       lines: [{ ...defaultLine }],
     },
@@ -65,20 +71,54 @@ export function SiteDiaryBatchForm({
   });
 
   const watchLines = form.watch("lines");
+  const workerKind = form.watch("workerKind");
 
   return (
     <form onSubmit={form.handleSubmit((v) => run(v))} className="flex flex-col gap-5" noValidate>
       <FormError message={error} />
       <FormGrid>
-        <FormField label="Employee" htmlFor="employeeId" required error={fieldErrors.employeeId}>
-          <NativeSelect id="employeeId" {...form.register("employeeId")}>
-            {employees.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.employee_code} · {e.first_name} {e.last_name}
-              </option>
-            ))}
+        <FormField label="Who is on site?" htmlFor="workerKind" required>
+          <NativeSelect
+            id="workerKind"
+            {...form.register("workerKind", {
+              onChange: (e) => {
+                const kind = e.target.value as "employee" | "contractor";
+                form.setValue("workerKind", kind);
+                if (kind === "employee" && !form.getValues("employeeId") && employees[0]) {
+                  form.setValue("employeeId", employees[0].id);
+                }
+                if (kind === "contractor" && !form.getValues("supplierId") && suppliers[0]) {
+                  form.setValue("supplierId", suppliers[0].id);
+                }
+              },
+            })}
+          >
+            <option value="employee">Your employee</option>
+            <option value="contractor">Contractor</option>
           </NativeSelect>
         </FormField>
+        {workerKind === "employee" ? (
+          <FormField label="Employee" htmlFor="employeeId" required error={fieldErrors.employeeId}>
+            <NativeSelect id="employeeId" {...form.register("employeeId")}>
+              {employees.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.employee_code} · {e.first_name} {e.last_name}
+                </option>
+              ))}
+            </NativeSelect>
+          </FormField>
+        ) : (
+          <FormField label="Contractor (supplier)" htmlFor="supplierId" required error={fieldErrors.supplierId}>
+            <NativeSelect id="supplierId" {...form.register("supplierId")}>
+              <option value="">Select a contractor</option>
+              {suppliers.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.code} · {s.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </FormField>
+        )}
         <FormField label="Work date" htmlFor="workDate" required error={fieldErrors.workDate}>
           <Input id="workDate" type="date" {...form.register("workDate")} />
         </FormField>
@@ -257,12 +297,15 @@ function fieldErrorsAt(form: ReturnType<typeof useForm<BatchValues>>, path: stri
 export function SiteDiaryEditForm({
   entry,
   employees,
+  suppliers,
   projects,
   sites,
 }: {
   entry: {
     id: string;
-    employee_id: string;
+    worker_kind: "employee" | "contractor";
+    employee_id: string | null;
+    supplier_id: string | null;
     work_date: string;
     site_id: string | null;
     project_id: string | null;
@@ -275,6 +318,7 @@ export function SiteDiaryEditForm({
     status: "draft" | "submitted";
   };
   employees: { id: string; employee_code: string; first_name: string; last_name: string }[];
+  suppliers: SupplierOpt[];
   projects: ProjectOpt[];
   sites: { id: string; name: string }[];
 }) {
@@ -283,7 +327,9 @@ export function SiteDiaryEditForm({
     resolver: zodResolver(updateSiteDiaryEntrySchema),
     defaultValues: {
       id: entry.id,
-      employeeId: entry.employee_id,
+      workerKind: entry.worker_kind ?? (entry.supplier_id ? "contractor" : "employee"),
+      employeeId: entry.employee_id ?? "",
+      supplierId: entry.supplier_id ?? "",
       workDate: entry.work_date.slice(0, 10),
       workType: entry.work_type,
       projectId: entry.project_id ?? "",
@@ -303,21 +349,48 @@ export function SiteDiaryEditForm({
   const projectId = form.watch("projectId");
   const milestones = useMemo(() => projects.find((p) => p.id === projectId)?.milestones ?? [], [projects, projectId]);
   const mins = workedMinutes(form.watch("timeIn"), form.watch("timeOut"), Number(form.watch("breakMinutes")));
+  const editWorkerKind = form.watch("workerKind");
 
   return (
     <form onSubmit={form.handleSubmit((v) => run(v))} className="flex flex-col gap-5" noValidate>
       <FormError message={error} />
       <p className="text-sm text-muted-foreground">Time {formatMinutes(mins)}</p>
       <FormGrid>
-        <FormField label="Employee" required>
-          <NativeSelect {...form.register("employeeId")}>
-            {employees.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.employee_code} · {e.first_name} {e.last_name}
-              </option>
-            ))}
+        <FormField label="Who is on site?" required>
+          <NativeSelect
+            {...form.register("workerKind", {
+              onChange: (e) => {
+                const kind = e.target.value as "employee" | "contractor";
+                form.setValue("workerKind", kind);
+              },
+            })}
+          >
+            <option value="employee">Your employee</option>
+            <option value="contractor">Contractor</option>
           </NativeSelect>
         </FormField>
+        {editWorkerKind === "employee" ? (
+          <FormField label="Employee" required>
+            <NativeSelect {...form.register("employeeId")}>
+              {employees.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.employee_code} · {e.first_name} {e.last_name}
+                </option>
+              ))}
+            </NativeSelect>
+          </FormField>
+        ) : (
+          <FormField label="Contractor (supplier)" required>
+            <NativeSelect {...form.register("supplierId")}>
+              <option value="">Select a contractor</option>
+              {suppliers.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.code} · {s.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </FormField>
+        )}
         <FormField label="Work date" required>
           <Input type="date" {...form.register("workDate")} />
         </FormField>

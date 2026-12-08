@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { SITE_DIARY_UI_ENABLED } from "@/lib/features";
 import { getCurrentUser } from "@/lib/auth/session";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { listSiteDiaryForExport } from "@/lib/data/site-diary";
@@ -13,6 +14,9 @@ function csvEscape(value: string): string {
 }
 
 export async function GET(request: NextRequest) {
+  if (!SITE_DIARY_UI_ENABLED) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   const user = await getCurrentUser();
   if (!user?.can(PERMISSIONS.siteDiary.export)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -28,8 +32,9 @@ export async function GET(request: NextRequest) {
 
   const header = [
     "Work date",
-    "Employee code",
-    "Employee name",
+    "Worker type",
+    "Worker code",
+    "Worker name",
     "Site",
     "Project",
     "Phase",
@@ -45,6 +50,11 @@ export async function GET(request: NextRequest) {
   const lines = [header.join(",")];
   for (const r of rows) {
     const emp = r.employee as { employee_code: string; first_name: string; last_name: string } | null;
+    const sup = r.supplier as { code: string; name: string } | null;
+    const workerKind = r.worker_kind === "contractor" ? "Contractor" : "Employee";
+    const workerCode = r.worker_kind === "contractor" ? (sup?.code ?? "") : (emp?.employee_code ?? "");
+    const workerName =
+      r.worker_kind === "contractor" ? (sup?.name ?? "") : emp ? `${emp.first_name} ${emp.last_name}` : "";
     const project = r.project as { code: string | null; name: string } | null;
     const milestone = r.milestone as { name: string } | null;
     const site = r.site as { name: string } | null;
@@ -53,8 +63,9 @@ export async function GET(request: NextRequest) {
     lines.push(
       [
         r.work_date,
-        emp?.employee_code ?? "",
-        emp ? `${emp.first_name} ${emp.last_name}` : "",
+        workerKind,
+        workerCode,
+        workerName,
         site?.name ?? "",
         project ? (project.code ? `${project.code} · ${project.name}` : project.name) : "",
         milestone?.name ?? "",

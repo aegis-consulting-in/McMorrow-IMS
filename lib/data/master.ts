@@ -89,6 +89,19 @@ export const getEmployeeOptions = cache(async (onlyActive = true) => {
   return data;
 });
 
+/** Active suppliers for pickers (contractors on site diary). */
+export const getSupplierOptions = cache(async () => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("suppliers")
+    .select("id, code, name, status")
+    .is("deleted_at", null)
+    .eq("status", "active")
+    .order("name");
+  if (error) throw error;
+  return data;
+});
+
 const loadPublicSettings = unstable_cache(
   async () => {
     const admin = createAdminClient();

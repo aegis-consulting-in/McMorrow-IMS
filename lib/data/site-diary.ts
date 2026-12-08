@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 export const SITE_DIARY_SELECT = `
   *,
   employee:employees(id, employee_code, first_name, last_name, email),
+  supplier:suppliers(id, code, name),
   project:projects(id, code, name),
   milestone:project_milestones(id, name),
   site:sites(id, name)

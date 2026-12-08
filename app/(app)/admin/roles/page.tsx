@@ -5,13 +5,15 @@ import { PageHeader } from "@/components/shared/page-header";
 import { requirePagePermission } from "@/lib/auth/guards";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { getRolesWithPermissions } from "@/lib/data/admin";
+import { permissionsVisibleInUi } from "@/lib/features";
 import { getPermissions } from "@/lib/data/master";
 
 export const metadata: Metadata = { title: "Roles & Permissions" };
 
 export default async function AdminRolesPage() {
   const user = await requirePagePermission(PERMISSIONS.admin.roles);
-  const [roles, permissions] = await Promise.all([getRolesWithPermissions(), getPermissions()]);
+  const [roles, allPermissions] = await Promise.all([getRolesWithPermissions(), getPermissions()]);
+  const permissions = permissionsVisibleInUi(allPermissions);
 
   return (
     <div className="flex flex-col gap-5">

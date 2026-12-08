@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { DownloadIcon, PlusIcon } from "lucide-react";
 import { PageHeader, Section } from "@/components/shared/page-header";
 import { DataTable, type Column } from "@/components/shared/data-table";
@@ -14,10 +15,12 @@ import { formatMinutes, workedMinutes } from "@/lib/site-diary/time";
 import { SiteDiaryFilters } from "@/components/site-diary/diary-filters";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Pagination } from "@/components/shared/pagination";
+import { SITE_DIARY_UI_ENABLED } from "@/lib/features";
 
 export const metadata: Metadata = { title: "Daily site diary" };
 
 export default async function SiteDiaryPage({ searchParams }: PageProps<"/site-diary">) {
+  if (!SITE_DIARY_UI_ENABLED) notFound();
   const user = await requirePagePermission(PERMISSIONS.siteDiary.view, PERMISSIONS.siteDiary.create);
   const params = await searchParams;
   const page = Number(params.page ?? 1) || 1;
@@ -36,9 +39,13 @@ export default async function SiteDiaryPage({ searchParams }: PageProps<"/site-d
   const columns: Column<Row>[] = [
     { key: "date", header: "Date", cell: (r) => formatDate(r.work_date) },
     {
-      key: "employee",
-      header: "Employee",
+      key: "worker",
+      header: "Person",
       cell: (r) => {
+        if (r.worker_kind === "contractor") {
+          const s = r.supplier as { name: string; code: string } | null;
+          return s ? `${s.name} (contractor)` : "—";
+        }
         const e = r.employee as { first_name: string; last_name: string; employee_code: string } | null;
         return e ? `${e.first_name} ${e.last_name}` : "—";
       },

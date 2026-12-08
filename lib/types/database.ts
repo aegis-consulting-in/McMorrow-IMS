@@ -36,6 +36,7 @@ export type FindingSeverity = "observation" | "minor" | "major" | "critical";
 export type FindingStatus = "open" | "in_progress" | "closed";
 export type CorrectiveActionStatus = "open" | "in_progress" | "completed" | "verified" | "cancelled";
 export type SiteDiaryStatus = "draft" | "submitted";
+export type SiteDiaryWorkerKind = "employee" | "contractor";
 export type DocumentModule = "training" | "project" | "supplier" | "preventive-maintenance" | "audit" | "employee";
 
 // ---------------------------------------------------------------------------
@@ -329,7 +330,9 @@ export type SystemSettingRow = {
 
 export type SiteDiaryEntryRow = Timestamps & {
   id: string;
-  employee_id: string;
+  worker_kind: SiteDiaryWorkerKind;
+  employee_id: string | null;
+  supplier_id: string | null;
   work_date: string;
   site_id: string | null;
   project_id: string | null;
@@ -645,10 +648,11 @@ export type Database = {
         SiteDiaryEntryRow,
         Optional<
           SiteDiaryEntryRow,
-          Generated | "site_id" | "project_id" | "milestone_id" | "work_description" | "status" | "created_by" | "deleted_at"
+          Generated | "worker_kind" | "site_id" | "project_id" | "milestone_id" | "work_description" | "status" | "created_by" | "deleted_at"
         >,
         [
           { foreignKeyName: "site_diary_entries_employee_id_fkey"; columns: ["employee_id"]; isOneToOne: false; referencedRelation: "employees"; referencedColumns: ["id"] },
+          { foreignKeyName: "site_diary_entries_supplier_id_fkey"; columns: ["supplier_id"]; isOneToOne: false; referencedRelation: "suppliers"; referencedColumns: ["id"] },
           { foreignKeyName: "site_diary_entries_site_id_fkey"; columns: ["site_id"]; isOneToOne: false; referencedRelation: "sites"; referencedColumns: ["id"] },
           { foreignKeyName: "site_diary_entries_project_id_fkey"; columns: ["project_id"]; isOneToOne: false; referencedRelation: "projects"; referencedColumns: ["id"] },
           { foreignKeyName: "site_diary_entries_milestone_id_fkey"; columns: ["milestone_id"]; isOneToOne: false; referencedRelation: "project_milestones"; referencedColumns: ["id"] },
@@ -692,6 +696,7 @@ export type Database = {
       corrective_action_status: CorrectiveActionStatus;
       document_module: DocumentModule;
       site_diary_status: SiteDiaryStatus;
+      site_diary_worker_kind: SiteDiaryWorkerKind;
     };
     CompositeTypes: Record<string, never>;
   };

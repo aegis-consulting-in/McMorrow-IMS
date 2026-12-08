@@ -14,6 +14,7 @@ import {
   WrenchIcon,
 } from "lucide-react";
 import { MODULE_ACCESS, PERMISSIONS, type PermissionKey } from "@/lib/auth/permissions";
+import { SITE_DIARY_UI_ENABLED } from "@/lib/features";
 
 export type ModuleDef = {
   key: string;
@@ -59,14 +60,18 @@ export const MODULES: ModuleDef[] = [
     icon: BriefcaseIcon,
     permissions: [], // members / PMs can see their own projects
   },
-  {
-    key: "site-diary",
-    label: "Daily site diary",
-    description: "Site time entries by employee, project and phase",
-    href: "/site-diary",
-    icon: ClipboardListIcon,
-    permissions: MODULE_ACCESS.siteDiary,
-  },
+  ...(SITE_DIARY_UI_ENABLED
+    ? [
+        {
+          key: "site-diary",
+          label: "Daily site diary",
+          description: "Site time entries by employee, project and phase",
+          href: "/site-diary",
+          icon: ClipboardListIcon,
+          permissions: MODULE_ACCESS.siteDiary,
+        } satisfies ModuleDef,
+      ]
+    : []),
   {
     key: "audits",
     label: "Audit Process",
