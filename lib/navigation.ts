@@ -64,7 +64,7 @@ export const MODULES: ModuleDef[] = [
     ? [
         {
           key: "site-diary",
-          label: "Daily site diary",
+          label: "Daily Site Diary",
           description: "Site time entries by employee, project and phase",
           href: "/site-diary",
           icon: ClipboardListIcon,

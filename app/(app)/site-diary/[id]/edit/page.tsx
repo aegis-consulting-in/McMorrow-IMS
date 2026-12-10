@@ -10,7 +10,7 @@ import { listGanttProjects } from "@/lib/data/projects";
 import { getSites, getSupplierOptions } from "@/lib/data/master";
 import { getEmployeesForSiteDiaryPicker, getSiteDiaryScope } from "@/lib/site-diary/access";
 
-export const metadata: Metadata = { title: "Edit site diary entry" };
+export const metadata: Metadata = { title: "Edit Daily Site Diary entry" };
 
 export default async function EditSiteDiaryPage({ params }: PageProps<"/site-diary/[id]/edit">) {
   if (!SITE_DIARY_UI_ENABLED) notFound();
@@ -38,7 +38,7 @@ export default async function EditSiteDiaryPage({ params }: PageProps<"/site-dia
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Edit diary entry"
-        crumbs={[{ label: "Site diary", href: "/site-diary" }, { label: "Edit" }]}
+        crumbs={[{ label: "Daily Site Diary", href: "/site-diary" }, { label: "Edit" }]}
       />
       <Section>
         <SiteDiaryEditForm

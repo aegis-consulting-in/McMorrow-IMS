@@ -147,7 +147,7 @@ export function SiteDiaryBatchForm({
         ) : null}
         {workerKind === "contractor" && supplierId ? (
           <FormField
-            label="Name of contractor"
+            label="Contractor name"
             htmlFor="contractorPersonName"
             required
             error={fieldErrors.contractorPersonName}
@@ -458,7 +458,7 @@ export function SiteDiaryEditForm({
           </FormField>
         ) : null}
         {editWorkerKind === "contractor" && editSupplierId ? (
-          <FormField label="Name of contractor" required>
+          <FormField label="Contractor name" required>
             <Input autoComplete="name" placeholder="Person on site" {...form.register("contractorPersonName")} />
           </FormField>
         ) : null}

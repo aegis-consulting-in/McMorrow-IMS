@@ -10,7 +10,7 @@ import { listGanttProjects } from "@/lib/data/projects";
 import { getSites, getSupplierOptions } from "@/lib/data/master";
 import { getEmployeesForSiteDiaryPicker, getSiteDiaryScope } from "@/lib/site-diary/access";
 
-export const metadata: Metadata = { title: "New site diary entry" };
+export const metadata: Metadata = { title: "New Daily Site Diary entry" };
 
 export default async function NewSiteDiaryPage() {
   if (!SITE_DIARY_UI_ENABLED) notFound();
@@ -37,7 +37,7 @@ export default async function NewSiteDiaryPage() {
       <PageHeader
         title="New daily entry"
         description="Choose employee or contractor, set the date, then add one or more lines for the day."
-        crumbs={[{ label: "Site diary", href: "/site-diary" }, { label: "New" }]}
+        crumbs={[{ label: "Daily Site Diary", href: "/site-diary" }, { label: "New" }]}
       />
       <Section>
         <SiteDiaryBatchForm

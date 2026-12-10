@@ -17,7 +17,7 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { Pagination } from "@/components/shared/pagination";
 import { SITE_DIARY_UI_ENABLED } from "@/lib/features";
 
-export const metadata: Metadata = { title: "Daily site diary" };
+export const metadata: Metadata = { title: "Daily Site Diary" };
 
 export default async function SiteDiaryPage({ searchParams }: PageProps<"/site-diary">) {
   if (!SITE_DIARY_UI_ENABLED) notFound();
@@ -94,9 +94,9 @@ export default async function SiteDiaryPage({ searchParams }: PageProps<"/site-d
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Daily site diary"
+        title="Daily Site Diary"
         description="Record time on site by employee, project and phase. Export to CSV for Excel."
-        crumbs={[{ label: "Site diary" }]}
+        crumbs={[{ label: "Daily Site Diary" }]}
         actions={
           <div className="flex flex-wrap gap-2">
             {user.can(PERMISSIONS.siteDiary.export) ? (
