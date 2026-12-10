@@ -333,6 +333,7 @@ export type SiteDiaryEntryRow = Timestamps & {
   worker_kind: SiteDiaryWorkerKind;
   employee_id: string | null;
   supplier_id: string | null;
+  contractor_person_name: string | null;
   work_date: string;
   site_id: string | null;
   project_id: string | null;
@@ -648,7 +649,7 @@ export type Database = {
         SiteDiaryEntryRow,
         Optional<
           SiteDiaryEntryRow,
-          Generated | "worker_kind" | "site_id" | "project_id" | "milestone_id" | "work_description" | "status" | "created_by" | "deleted_at"
+          Generated | "worker_kind" | "contractor_person_name" | "site_id" | "project_id" | "milestone_id" | "work_description" | "status" | "created_by" | "deleted_at"
         >,
         [
           { foreignKeyName: "site_diary_entries_employee_id_fkey"; columns: ["employee_id"]; isOneToOne: false; referencedRelation: "employees"; referencedColumns: ["id"] },

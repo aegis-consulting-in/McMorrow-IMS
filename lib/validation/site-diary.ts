@@ -20,7 +20,12 @@ export const siteDiaryLineSchema = z.object({
 });
 
 function requireWorkerRef(
-  data: { workerKind: "employee" | "contractor"; employeeId?: string | null; supplierId?: string | null },
+  data: {
+    workerKind: "employee" | "contractor";
+    employeeId?: string | null;
+    supplierId?: string | null;
+    contractorPersonName?: string | null;
+  },
   ctx: z.RefinementCtx,
 ) {
   if (data.workerKind === "employee") {
@@ -32,6 +37,13 @@ function requireWorkerRef(
   if (!data.supplierId) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Select a contractor.", path: ["supplierId"] });
   }
+  if (!data.contractorPersonName?.trim()) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Enter the contractor's name.",
+      path: ["contractorPersonName"],
+    });
+  }
 }
 
 export const createSiteDiaryBatchSchema = z
@@ -39,6 +51,7 @@ export const createSiteDiaryBatchSchema = z
     workerKind,
     employeeId: optionalUuid,
     supplierId: optionalUuid,
+    contractorPersonName: optionalText(200),
     workDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a valid date."),
     lines: z.array(siteDiaryLineSchema).min(1, "Add at least one line."),
   })
@@ -50,6 +63,7 @@ export const updateSiteDiaryEntrySchema = siteDiaryLineSchema
     workerKind,
     employeeId: optionalUuid,
     supplierId: optionalUuid,
+    contractorPersonName: optionalText(200),
     workDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   })
   .superRefine(requireWorkerRef);

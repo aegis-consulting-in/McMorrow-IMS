@@ -44,6 +44,9 @@ export default async function SiteDiaryPage({ searchParams }: PageProps<"/site-d
       cell: (r) => {
         if (r.worker_kind === "contractor") {
           const s = r.supplier as { name: string; code: string } | null;
+          const person = r.contractor_person_name?.trim();
+          if (person && s) return `${person} · ${s.name}`;
+          if (person) return person;
           return s ? `${s.name} (contractor)` : "—";
         }
         const e = r.employee as { first_name: string; last_name: string; employee_code: string } | null;

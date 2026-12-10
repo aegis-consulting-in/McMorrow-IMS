@@ -59,7 +59,8 @@ export function SiteDiaryBatchForm({
     defaultValues: {
       workerKind: "employee",
       employeeId: employees[0]?.id ?? "",
-      supplierId: suppliers[0]?.id ?? "",
+      supplierId: "",
+      contractorPersonName: "",
       workDate: todayISO(),
       lines: [{ ...defaultLine }],
     },
@@ -72,6 +73,7 @@ export function SiteDiaryBatchForm({
 
   const watchLines = form.watch("lines");
   const workerKind = form.watch("workerKind");
+  const supplierId = form.watch("supplierId");
 
   return (
     <form onSubmit={form.handleSubmit((v) => run(v))} className="flex flex-col gap-5" noValidate>
@@ -93,7 +95,7 @@ export function SiteDiaryBatchForm({
               },
             })}
           >
-            <option value="employee">Your employee</option>
+            <option value="employee">McMorrow employee</option>
             <option value="contractor">Contractor</option>
           </NativeSelect>
         </FormField>
@@ -109,7 +111,15 @@ export function SiteDiaryBatchForm({
           </FormField>
         ) : (
           <FormField label="Contractor (supplier)" htmlFor="supplierId" required error={fieldErrors.supplierId}>
-            <NativeSelect id="supplierId" {...form.register("supplierId")}>
+            <NativeSelect
+              id="supplierId"
+              {...form.register("supplierId", {
+                onChange: (e) => {
+                  form.setValue("supplierId", e.target.value);
+                  if (!e.target.value) form.setValue("contractorPersonName", "");
+                },
+              })}
+            >
               <option value="">Select a contractor</option>
               {suppliers.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -119,6 +129,21 @@ export function SiteDiaryBatchForm({
             </NativeSelect>
           </FormField>
         )}
+        {workerKind === "contractor" && supplierId ? (
+          <FormField
+            label="Name of contractor"
+            htmlFor="contractorPersonName"
+            required
+            error={fieldErrors.contractorPersonName}
+          >
+            <Input
+              id="contractorPersonName"
+              autoComplete="name"
+              placeholder="Person on site"
+              {...form.register("contractorPersonName")}
+            />
+          </FormField>
+        ) : null}
         <FormField label="Work date" htmlFor="workDate" required error={fieldErrors.workDate}>
           <Input id="workDate" type="date" {...form.register("workDate")} />
         </FormField>
@@ -306,6 +331,7 @@ export function SiteDiaryEditForm({
     worker_kind: "employee" | "contractor";
     employee_id: string | null;
     supplier_id: string | null;
+    contractor_person_name: string | null;
     work_date: string;
     site_id: string | null;
     project_id: string | null;
@@ -330,6 +356,7 @@ export function SiteDiaryEditForm({
       workerKind: entry.worker_kind ?? (entry.supplier_id ? "contractor" : "employee"),
       employeeId: entry.employee_id ?? "",
       supplierId: entry.supplier_id ?? "",
+      contractorPersonName: entry.contractor_person_name ?? "",
       workDate: entry.work_date.slice(0, 10),
       workType: entry.work_type,
       projectId: entry.project_id ?? "",
@@ -350,6 +377,7 @@ export function SiteDiaryEditForm({
   const milestones = useMemo(() => projects.find((p) => p.id === projectId)?.milestones ?? [], [projects, projectId]);
   const mins = workedMinutes(form.watch("timeIn"), form.watch("timeOut"), Number(form.watch("breakMinutes")));
   const editWorkerKind = form.watch("workerKind");
+  const editSupplierId = form.watch("supplierId");
 
   return (
     <form onSubmit={form.handleSubmit((v) => run(v))} className="flex flex-col gap-5" noValidate>
@@ -365,7 +393,7 @@ export function SiteDiaryEditForm({
               },
             })}
           >
-            <option value="employee">Your employee</option>
+            <option value="employee">McMorrow employee</option>
             <option value="contractor">Contractor</option>
           </NativeSelect>
         </FormField>
@@ -381,7 +409,14 @@ export function SiteDiaryEditForm({
           </FormField>
         ) : (
           <FormField label="Contractor (supplier)" required>
-            <NativeSelect {...form.register("supplierId")}>
+            <NativeSelect
+              {...form.register("supplierId", {
+                onChange: (e) => {
+                  form.setValue("supplierId", e.target.value);
+                  if (!e.target.value) form.setValue("contractorPersonName", "");
+                },
+              })}
+            >
               <option value="">Select a contractor</option>
               {suppliers.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -391,6 +426,11 @@ export function SiteDiaryEditForm({
             </NativeSelect>
           </FormField>
         )}
+        {editWorkerKind === "contractor" && editSupplierId ? (
+          <FormField label="Name of contractor" required>
+            <Input autoComplete="name" placeholder="Person on site" {...form.register("contractorPersonName")} />
+          </FormField>
+        ) : null}
         <FormField label="Work date" required>
           <Input type="date" {...form.register("workDate")} />
         </FormField>

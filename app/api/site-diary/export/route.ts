@@ -35,6 +35,7 @@ export async function GET(request: NextRequest) {
     "Worker type",
     "Worker code",
     "Worker name",
+    "Supplier name",
     "Site",
     "Project",
     "Phase",
@@ -54,7 +55,12 @@ export async function GET(request: NextRequest) {
     const workerKind = r.worker_kind === "contractor" ? "Contractor" : "Employee";
     const workerCode = r.worker_kind === "contractor" ? (sup?.code ?? "") : (emp?.employee_code ?? "");
     const workerName =
-      r.worker_kind === "contractor" ? (sup?.name ?? "") : emp ? `${emp.first_name} ${emp.last_name}` : "";
+      r.worker_kind === "contractor"
+        ? (r.contractor_person_name?.trim() ?? "")
+        : emp
+          ? `${emp.first_name} ${emp.last_name}`
+          : "";
+    const supplierName = r.worker_kind === "contractor" ? (sup?.name ?? "") : "";
     const project = r.project as { code: string | null; name: string } | null;
     const milestone = r.milestone as { name: string } | null;
     const site = r.site as { name: string } | null;
@@ -66,6 +72,7 @@ export async function GET(request: NextRequest) {
         workerKind,
         workerCode,
         workerName,
+        supplierName,
         site?.name ?? "",
         project ? (project.code ? `${project.code} · ${project.name}` : project.name) : "",
         milestone?.name ?? "",

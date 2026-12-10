@@ -32,6 +32,7 @@ function lineToRow(
     workerKind: "employee" | "contractor";
     employeeId?: string | null;
     supplierId?: string | null;
+    contractorPersonName?: string | null;
   },
   workDate: string,
   createdBy: string,
@@ -40,6 +41,8 @@ function lineToRow(
     worker_kind: worker.workerKind,
     employee_id: worker.workerKind === "employee" ? worker.employeeId! : null,
     supplier_id: worker.workerKind === "contractor" ? worker.supplierId! : null,
+    contractor_person_name:
+      worker.workerKind === "contractor" ? (worker.contractorPersonName?.trim() ?? "") : null,
     work_date: workDate,
     site_id: line.siteId || null,
     project_id: line.projectId || null,
@@ -62,6 +65,7 @@ export async function createSiteDiaryBatchAction(input: unknown): Promise<Action
       workerKind: data.workerKind,
       employeeId: data.employeeId,
       supplierId: data.supplierId,
+      contractorPersonName: data.contractorPersonName,
     };
     const rows = data.lines.map((line) => lineToRow(line, worker, data.workDate, user.id));
     const { error } = await supabase.from("site_diary_entries").insert(rows);
@@ -88,6 +92,8 @@ export async function updateSiteDiaryEntryAction(input: unknown): Promise<Action
         worker_kind: data.workerKind,
         employee_id: data.workerKind === "employee" ? data.employeeId! : null,
         supplier_id: data.workerKind === "contractor" ? data.supplierId! : null,
+        contractor_person_name:
+          data.workerKind === "contractor" ? (data.contractorPersonName?.trim() ?? "") : null,
         work_date: data.workDate,
         site_id: data.siteId || null,
         project_id: data.projectId || null,
