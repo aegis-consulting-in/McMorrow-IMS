@@ -61,7 +61,8 @@ insert into public.permissions (key, module, action, description) values
   ('site_diary.create', 'site_diary', 'create', 'Create site diary entries'),
   ('site_diary.edit',   'site_diary', 'edit',   'Edit site diary entries'),
   ('site_diary.delete', 'site_diary', 'delete', 'Delete site diary entries'),
-  ('site_diary.export', 'site_diary', 'export', 'Export site diary to CSV')
+  ('site_diary.export', 'site_diary', 'export', 'Export site diary to CSV'),
+  ('site_diary.team',   'site_diary', 'team',   'View and manage site diary for yourself and your reports')
 on conflict (key) do update
   set module = excluded.module,
       action = excluded.action,
@@ -104,6 +105,7 @@ select r.id, p.id from public.roles r cross join public.permissions p where r.na
 on conflict do nothing;
 
 select pg_temp.grant_permissions('Employee', array[
+  'site_diary.create', 'site_diary.edit', 'site_diary.export',
   'documents.view', 'documents.download'
 ]);
 
@@ -111,7 +113,7 @@ select pg_temp.grant_permissions('Manager', array[
   'training.view', 'training.team',
   'project.view',
   'maintenance.view',
-  'site_diary.view', 'site_diary.create', 'site_diary.edit', 'site_diary.export', 'site_diary.delete',
+  'site_diary.team', 'site_diary.create', 'site_diary.edit', 'site_diary.export', 'site_diary.delete',
   'documents.view', 'documents.upload', 'documents.download'
 ]);
 

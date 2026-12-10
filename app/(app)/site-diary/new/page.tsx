@@ -3,18 +3,22 @@ import { notFound } from "next/navigation";
 import { PageHeader, Section } from "@/components/shared/page-header";
 import { SITE_DIARY_UI_ENABLED } from "@/lib/features";
 import { SiteDiaryBatchForm } from "@/components/site-diary/diary-form";
+import { redirect } from "next/navigation";
 import { requirePagePermission } from "@/lib/auth/guards";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { listGanttProjects } from "@/lib/data/projects";
-import { getEmployeeOptions, getSites, getSupplierOptions } from "@/lib/data/master";
+import { getSites, getSupplierOptions } from "@/lib/data/master";
+import { getEmployeesForSiteDiaryPicker, getSiteDiaryScope } from "@/lib/site-diary/access";
 
 export const metadata: Metadata = { title: "New site diary entry" };
 
 export default async function NewSiteDiaryPage() {
   if (!SITE_DIARY_UI_ENABLED) notFound();
-  await requirePagePermission(PERMISSIONS.siteDiary.create);
+  const user = await requirePagePermission(PERMISSIONS.siteDiary.create);
+  const scope = getSiteDiaryScope(user);
+  if (scope === "self" && !user.employee) redirect("/unauthorized");
   const [employees, suppliers, sites, projects] = await Promise.all([
-    getEmployeeOptions(),
+    getEmployeesForSiteDiaryPicker(user),
     getSupplierOptions(),
     getSites(true),
     listGanttProjects({ q: "", dir: "asc" }),
@@ -36,7 +40,13 @@ export default async function NewSiteDiaryPage() {
         crumbs={[{ label: "Site diary", href: "/site-diary" }, { label: "New" }]}
       />
       <Section>
-        <SiteDiaryBatchForm employees={employees} suppliers={suppliers} projects={projectOpts} sites={sites} />
+        <SiteDiaryBatchForm
+          employees={employees}
+          suppliers={suppliers}
+          projects={projectOpts}
+          sites={sites}
+          scope={scope}
+        />
       </Section>
     </div>
   );

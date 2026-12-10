@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { requirePagePermission } from "@/lib/auth/guards";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { listSiteDiaryEntries } from "@/lib/data/site-diary";
-import { getEmployeeOptions } from "@/lib/data/master";
+import { getEmployeesForSiteDiaryPicker, getSiteDiaryScope, SITE_DIARY_PAGE_PERMISSIONS } from "@/lib/site-diary/access";
 import { listProjects } from "@/lib/data/projects";
 import { formatDate } from "@/lib/format";
 import { formatMinutes, workedMinutes } from "@/lib/site-diary/time";
@@ -21,7 +21,8 @@ export const metadata: Metadata = { title: "Daily site diary" };
 
 export default async function SiteDiaryPage({ searchParams }: PageProps<"/site-diary">) {
   if (!SITE_DIARY_UI_ENABLED) notFound();
-  const user = await requirePagePermission(PERMISSIONS.siteDiary.view, PERMISSIONS.siteDiary.create);
+  const user = await requirePagePermission(...SITE_DIARY_PAGE_PERMISSIONS);
+  const scope = getSiteDiaryScope(user);
   const params = await searchParams;
   const page = Number(params.page ?? 1) || 1;
   const employeeId = typeof params.employeeId === "string" ? params.employeeId : undefined;
@@ -31,7 +32,7 @@ export default async function SiteDiaryPage({ searchParams }: PageProps<"/site-d
 
   const [{ rows, total, pageSize }, employees, { rows: projects }] = await Promise.all([
     listSiteDiaryEntries({ page, pageSize: 25, employeeId, projectId, from, to }),
-    getEmployeeOptions(),
+    getEmployeesForSiteDiaryPicker(user),
     listProjects({ page: 1, pageSize: 200, q: "", dir: "asc" }),
   ]);
 
@@ -112,7 +113,7 @@ export default async function SiteDiaryPage({ searchParams }: PageProps<"/site-d
         }
       />
       <Section>
-        <SiteDiaryFilters employees={employees} projects={projects} />
+        <SiteDiaryFilters employees={employees} projects={projects} showEmployeeFilter={scope !== "self"} />
         <DataTable
           columns={columns}
           rows={rows}

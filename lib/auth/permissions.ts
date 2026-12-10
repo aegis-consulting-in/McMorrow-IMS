@@ -53,6 +53,7 @@ export const PERMISSIONS = {
     edit: "site_diary.edit",
     delete: "site_diary.delete",
     export: "site_diary.export",
+    team: "site_diary.team",
   },
   admin: {
     users: "admin.users",
@@ -78,6 +79,7 @@ export const MODULE_ACCESS: Record<string, PermissionKey[]> = {
   projects: [PERMISSIONS.project.view],
   siteDiary: [
     PERMISSIONS.siteDiary.view,
+    PERMISSIONS.siteDiary.team,
     PERMISSIONS.siteDiary.create,
     PERMISSIONS.siteDiary.edit,
     PERMISSIONS.siteDiary.export,

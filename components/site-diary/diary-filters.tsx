@@ -8,9 +8,11 @@ import { NativeSelect } from "@/components/ui/native-select";
 export function SiteDiaryFilters({
   employees,
   projects,
+  showEmployeeFilter = true,
 }: {
   employees: { id: string; employee_code: string; first_name: string; last_name: string }[];
   projects: { id: string; code: string | null; name: string }[];
+  showEmployeeFilter?: boolean;
 }) {
   const router = useRouter();
   const sp = useSearchParams();
@@ -32,17 +34,19 @@ export function SiteDiaryFilters({
 
   return (
     <form onSubmit={apply} className="mb-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
-      <label className="flex flex-col gap-1 text-xs">
-        Employee
-        <NativeSelect name="employeeId" defaultValue={sp.get("employeeId") ?? ""} className="sm:w-48">
-          <option value="">All</option>
-          {employees.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.first_name} {e.last_name}
-            </option>
-          ))}
-        </NativeSelect>
-      </label>
+      {showEmployeeFilter ? (
+        <label className="flex flex-col gap-1 text-xs">
+          Employee
+          <NativeSelect name="employeeId" defaultValue={sp.get("employeeId") ?? ""} className="sm:w-48">
+            <option value="">All</option>
+            {employees.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.first_name} {e.last_name}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
+      ) : null}
       <label className="flex flex-col gap-1 text-xs">
         Project
         <NativeSelect name="projectId" defaultValue={sp.get("projectId") ?? ""} className="sm:w-48">

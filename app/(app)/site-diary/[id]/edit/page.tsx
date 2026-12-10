@@ -7,17 +7,19 @@ import { requirePagePermission } from "@/lib/auth/guards";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { getSiteDiaryEntry } from "@/lib/data/site-diary";
 import { listGanttProjects } from "@/lib/data/projects";
-import { getEmployeeOptions, getSites, getSupplierOptions } from "@/lib/data/master";
+import { getSites, getSupplierOptions } from "@/lib/data/master";
+import { getEmployeesForSiteDiaryPicker, getSiteDiaryScope } from "@/lib/site-diary/access";
 
 export const metadata: Metadata = { title: "Edit site diary entry" };
 
 export default async function EditSiteDiaryPage({ params }: PageProps<"/site-diary/[id]/edit">) {
   if (!SITE_DIARY_UI_ENABLED) notFound();
-  await requirePagePermission(PERMISSIONS.siteDiary.edit);
+  const user = await requirePagePermission(PERMISSIONS.siteDiary.edit);
+  const scope = getSiteDiaryScope(user);
   const { id } = await params;
   const [entry, employees, suppliers, sites, projects] = await Promise.all([
     getSiteDiaryEntry(id),
-    getEmployeeOptions(),
+    getEmployeesForSiteDiaryPicker(user),
     getSupplierOptions(),
     getSites(true),
     listGanttProjects({ q: "", dir: "asc" }),
@@ -39,7 +41,14 @@ export default async function EditSiteDiaryPage({ params }: PageProps<"/site-dia
         crumbs={[{ label: "Site diary", href: "/site-diary" }, { label: "Edit" }]}
       />
       <Section>
-        <SiteDiaryEditForm entry={entry} employees={employees} suppliers={suppliers} projects={projectOpts} sites={sites} />
+        <SiteDiaryEditForm
+          entry={entry}
+          employees={employees}
+          suppliers={suppliers}
+          projects={projectOpts}
+          sites={sites}
+          scope={scope}
+        />
       </Section>
     </div>
   );
