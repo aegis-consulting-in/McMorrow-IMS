@@ -7,12 +7,16 @@ import { NativeSelect } from "@/components/ui/native-select";
 
 export function SiteDiaryFilters({
   employees,
+  suppliers,
   projects,
   showEmployeeFilter = true,
+  showSupplierFilter = true,
 }: {
   employees: { id: string; employee_code: string; first_name: string; last_name: string }[];
+  suppliers: { id: string; code: string; name: string }[];
   projects: { id: string; code: string | null; name: string }[];
   showEmployeeFilter?: boolean;
+  showSupplierFilter?: boolean;
 }) {
   const router = useRouter();
   const sp = useSearchParams();
@@ -22,10 +26,12 @@ export function SiteDiaryFilters({
     const form = new FormData(e.currentTarget);
     const q = new URLSearchParams();
     const employeeId = String(form.get("employeeId") ?? "");
+    const supplierId = String(form.get("supplierId") ?? "");
     const projectId = String(form.get("projectId") ?? "");
     const from = String(form.get("from") ?? "");
     const to = String(form.get("to") ?? "");
     if (employeeId) q.set("employeeId", employeeId);
+    if (supplierId) q.set("supplierId", supplierId);
     if (projectId) q.set("projectId", projectId);
     if (from) q.set("from", from);
     if (to) q.set("to", to);
@@ -42,6 +48,19 @@ export function SiteDiaryFilters({
             {employees.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.first_name} {e.last_name}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
+      ) : null}
+      {showSupplierFilter ? (
+        <label className="flex flex-col gap-1 text-xs">
+          Contractor (supplier)
+          <NativeSelect name="supplierId" defaultValue={sp.get("supplierId") ?? ""} className="sm:w-48">
+            <option value="">All</option>
+            {suppliers.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.code} · {s.name}
               </option>
             ))}
           </NativeSelect>

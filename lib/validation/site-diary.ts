@@ -70,6 +70,7 @@ export const updateSiteDiaryEntrySchema = siteDiaryLineSchema
 
 export const siteDiaryListFiltersSchema = z.object({
   employeeId: optionalUuid,
+  supplierId: optionalUuid,
   projectId: optionalUuid,
   from: z.string().optional(),
   to: z.string().optional(),

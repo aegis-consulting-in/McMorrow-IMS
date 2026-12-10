@@ -25,6 +25,7 @@ export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
   const rows = await listSiteDiaryForExport({
     employeeId: sp.get("employeeId") || undefined,
+    supplierId: sp.get("supplierId") || undefined,
     projectId: sp.get("projectId") || undefined,
     from: sp.get("from") || undefined,
     to: sp.get("to") || undefined,
@@ -33,9 +34,11 @@ export async function GET(request: NextRequest) {
   const header = [
     "Work date",
     "Worker type",
-    "Worker code",
-    "Worker name",
+    "Employee code",
+    "Employee name",
+    "Supplier code",
     "Supplier name",
+    "Contractor name",
     "Site",
     "Project",
     "Phase",
@@ -52,15 +55,13 @@ export async function GET(request: NextRequest) {
   for (const r of rows) {
     const emp = r.employee as { employee_code: string; first_name: string; last_name: string } | null;
     const sup = r.supplier as { code: string; name: string } | null;
-    const workerKind = r.worker_kind === "contractor" ? "Contractor" : "Employee";
-    const workerCode = r.worker_kind === "contractor" ? (sup?.code ?? "") : (emp?.employee_code ?? "");
-    const workerName =
-      r.worker_kind === "contractor"
-        ? (r.contractor_person_name?.trim() ?? "")
-        : emp
-          ? `${emp.first_name} ${emp.last_name}`
-          : "";
+    const workerKind = r.worker_kind === "contractor" ? "Contractor" : "McMorrow employee";
+    const employeeCode = r.worker_kind === "employee" ? (emp?.employee_code ?? "") : "";
+    const employeeName =
+      r.worker_kind === "employee" && emp ? `${emp.first_name} ${emp.last_name}` : "";
+    const supplierCode = r.worker_kind === "contractor" ? (sup?.code ?? "") : "";
     const supplierName = r.worker_kind === "contractor" ? (sup?.name ?? "") : "";
+    const contractorName = r.worker_kind === "contractor" ? (r.contractor_person_name?.trim() ?? "") : "";
     const project = r.project as { code: string | null; name: string } | null;
     const milestone = r.milestone as { name: string } | null;
     const site = r.site as { name: string } | null;
@@ -70,9 +71,11 @@ export async function GET(request: NextRequest) {
       [
         r.work_date,
         workerKind,
-        workerCode,
-        workerName,
+        employeeCode,
+        employeeName,
+        supplierCode,
         supplierName,
+        contractorName,
         site?.name ?? "",
         project ? (project.code ? `${project.code} · ${project.name}` : project.name) : "",
         milestone?.name ?? "",

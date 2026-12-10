@@ -15,6 +15,7 @@ export type SiteDiaryFilters = {
   page: number;
   pageSize: number;
   employeeId?: string;
+  supplierId?: string;
   projectId?: string;
   from?: string;
   to?: string;
@@ -33,6 +34,7 @@ export async function listSiteDiaryEntries(filters: SiteDiaryFilters) {
     .order("created_at", { ascending: false });
 
   if (filters.employeeId) q = q.eq("employee_id", filters.employeeId);
+  if (filters.supplierId) q = q.eq("supplier_id", filters.supplierId);
   if (filters.projectId) q = q.eq("project_id", filters.projectId);
   if (filters.from) q = q.gte("work_date", filters.from);
   if (filters.to) q = q.lte("work_date", filters.to);
@@ -64,6 +66,7 @@ export async function listSiteDiaryForExport(filters: Omit<SiteDiaryFilters, "pa
     .order("employee_id", { ascending: true });
 
   if (filters.employeeId) q = q.eq("employee_id", filters.employeeId);
+  if (filters.supplierId) q = q.eq("supplier_id", filters.supplierId);
   if (filters.projectId) q = q.eq("project_id", filters.projectId);
   if (filters.from) q = q.gte("work_date", filters.from);
   if (filters.to) q = q.lte("work_date", filters.to);

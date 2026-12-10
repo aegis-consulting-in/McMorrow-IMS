@@ -10,6 +10,7 @@ import { PERMISSIONS } from "@/lib/auth/permissions";
 import { listSiteDiaryEntries } from "@/lib/data/site-diary";
 import { getEmployeesForSiteDiaryPicker, getSiteDiaryScope, SITE_DIARY_PAGE_PERMISSIONS } from "@/lib/site-diary/access";
 import { listProjects } from "@/lib/data/projects";
+import { getSupplierOptions } from "@/lib/data/master";
 import { formatDate } from "@/lib/format";
 import { formatMinutes, workedMinutes } from "@/lib/site-diary/time";
 import { SiteDiaryFilters } from "@/components/site-diary/diary-filters";
@@ -26,13 +27,15 @@ export default async function SiteDiaryPage({ searchParams }: PageProps<"/site-d
   const params = await searchParams;
   const page = Number(params.page ?? 1) || 1;
   const employeeId = typeof params.employeeId === "string" ? params.employeeId : undefined;
+  const supplierId = typeof params.supplierId === "string" ? params.supplierId : undefined;
   const projectId = typeof params.projectId === "string" ? params.projectId : undefined;
   const from = typeof params.from === "string" ? params.from : undefined;
   const to = typeof params.to === "string" ? params.to : undefined;
 
-  const [{ rows, total, pageSize }, employees, { rows: projects }] = await Promise.all([
-    listSiteDiaryEntries({ page, pageSize: 25, employeeId, projectId, from, to }),
+  const [{ rows, total, pageSize }, employees, suppliers, { rows: projects }] = await Promise.all([
+    listSiteDiaryEntries({ page, pageSize: 25, employeeId, supplierId, projectId, from, to }),
     getEmployeesForSiteDiaryPicker(user),
+    getSupplierOptions(),
     listProjects({ page: 1, pageSize: 200, q: "", dir: "asc" }),
   ]);
 
@@ -41,17 +44,29 @@ export default async function SiteDiaryPage({ searchParams }: PageProps<"/site-d
     { key: "date", header: "Date", cell: (r) => formatDate(r.work_date) },
     {
       key: "worker",
-      header: "Person",
+      header: "Employee",
       cell: (r) => {
-        if (r.worker_kind === "contractor") {
-          const s = r.supplier as { name: string; code: string } | null;
-          const person = r.contractor_person_name?.trim();
-          if (person && s) return `${person} · ${s.name}`;
-          if (person) return person;
-          return s ? `${s.name} (contractor)` : "—";
-        }
+        if (r.worker_kind === "contractor") return "—";
         const e = r.employee as { first_name: string; last_name: string; employee_code: string } | null;
         return e ? `${e.first_name} ${e.last_name}` : "—";
+      },
+    },
+    {
+      key: "supplier",
+      header: "Supplier",
+      cell: (r) => {
+        if (r.worker_kind !== "contractor") return "—";
+        const s = r.supplier as { name: string; code: string } | null;
+        return s ? (s.code ? `${s.code} · ${s.name}` : s.name) : "—";
+      },
+      hideBelow: "md",
+    },
+    {
+      key: "contractorName",
+      header: "Contractor name",
+      cell: (r) => {
+        if (r.worker_kind !== "contractor") return "—";
+        return r.contractor_person_name?.trim() || "—";
       },
     },
     {
@@ -87,6 +102,7 @@ export default async function SiteDiaryPage({ searchParams }: PageProps<"/site-d
 
   const exportQs = new URLSearchParams();
   if (employeeId) exportQs.set("employeeId", employeeId);
+  if (supplierId) exportQs.set("supplierId", supplierId);
   if (projectId) exportQs.set("projectId", projectId);
   if (from) exportQs.set("from", from);
   if (to) exportQs.set("to", to);
@@ -113,7 +129,13 @@ export default async function SiteDiaryPage({ searchParams }: PageProps<"/site-d
         }
       />
       <Section>
-        <SiteDiaryFilters employees={employees} projects={projects} showEmployeeFilter={scope !== "self"} />
+        <SiteDiaryFilters
+          employees={employees}
+          suppliers={suppliers}
+          projects={projects}
+          showEmployeeFilter={scope !== "self"}
+          showSupplierFilter={scope !== "self"}
+        />
         <DataTable
           columns={columns}
           rows={rows}
